@@ -52,13 +52,13 @@ async function getPropertyDetails(db, id) {
     SELECT p.*, u.name AS host_name, u.picture AS host_picture
     FROM properties p
     JOIN users u ON u.id = p.host_id
-    WHERE p.id = ?
-  `, [id]);
+    WHERE p.id = ? OR p.slug = ?
+  `, [id, id]);
   if (!row) return null;
   const base = mapPropertyRow(row);
-  const pictures = await db.allAsync('SELECT url FROM property_pictures WHERE property_id = ?', [id]);
-  const equipments = await db.allAsync('SELECT name FROM property_equipments WHERE property_id = ?', [id]);
-  const tags = await db.allAsync('SELECT name FROM property_tags WHERE property_id = ?', [id]);
+  const pictures = await db.allAsync('SELECT url FROM property_pictures WHERE property_id = ?', [row.id]);
+  const equipments = await db.allAsync('SELECT name FROM property_equipments WHERE property_id = ?', [row.id]);
+  const tags = await db.allAsync('SELECT name FROM property_tags WHERE property_id = ?', [row.id]);
   return {
     ...base,
     pictures: pictures.map(r => r.url),
