@@ -138,8 +138,8 @@
     "/api/properties/{id}": {
       "get": {
         "tags": ["Properties"],
-        "summary": "Get property by id",
-        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
+        "summary": "Get property by id or slug",
+        "parameters": [ { "name": "id", "in": "path", "required": true, "description": "Property id or slug", "schema": { "type": "string" } } ],
         "responses": {
           "200": { "description": "Property details", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PropertyDetail" } } } },
           "404": { "description": "Property not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
