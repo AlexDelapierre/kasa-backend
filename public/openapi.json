@@ -22,7 +22,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Register a new user (password auth)",
-        "description": "Choisissez le rôle 'owner' ou 'client'. Par défaut: 'client' si non fourni.",
+        "description": "Le compte créé a toujours le rôle 'client'. Pour devenir propriétaire, utiliser POST /auth/become-owner.",
         "requestBody": {
           "required": true,
           "content": {
@@ -34,18 +34,13 @@
                   "name": { "type": "string" },
                   "email": { "type": "string", "format": "email" },
                   "password": { "type": "string", "minLength": 6 },
-                  "picture": { "type": "string", "nullable": true },
-                  "role": { "type": "string", "enum": ["owner", "client"], "default": "client", "description": "Choisir 'owner' ou 'client'. Si omis, 'client' sera utilisé." }
+                  "picture": { "type": "string", "nullable": true }
                 }
               },
               "examples": {
                 "registerClient": {
-                  "summary": "Inscription en tant que client",
-                  "value": { "name": "Alice", "email": "alice@example.com", "password": "secret123", "role": "client" }
-                },
-                "registerOwner": {
-                  "summary": "Inscription en tant que owner",
-                  "value": { "name": "Bob", "email": "bob@example.com", "password": "secret123", "role": "owner" }
+                  "summary": "Inscription",
+                  "value": { "name": "Alice", "email": "alice@example.com", "password": "secret123" }
                 }
               }
             }
@@ -81,6 +76,23 @@
           "200": { "description": "Logged in", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthResponse" } } } },
           "400": { "description": "Missing fields", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "401": { "description": "Invalid credentials", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/auth/become-owner": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Become an owner (confirm with the password)",
+        "description": "Passe le compte connecté du rôle 'client' à 'owner' après vérification du mot de passe, et renvoie un nouveau token (le rôle est dans le token). Sans effet sur un compte déjà owner ou admin.",
+        "security": [ { "BearerAuth": [] } ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["password"], "properties": { "password": { "type": "string" } } } } }
+        },
+        "responses": {
+          "200": { "description": "New token with the updated role", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthResponse" } } } },
+          "400": { "description": "Missing password", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "401": { "description": "Authentication required or wrong password", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
         }
       }
     },
@@ -231,7 +243,7 @@
           "200": { "description": "Updated user", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPublic" } } } },
           "400": { "description": "No fields to update / validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "401": { "description": "Authentication required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-          "403": { "description": "Forbidden (self or admin only; only admins can set role=admin)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "403": { "description": "Forbidden (self or admin only; only admins can change the role)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "404": { "description": "User not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
         }
       }

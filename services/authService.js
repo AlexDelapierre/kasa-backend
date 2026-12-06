@@ -25,7 +25,7 @@ function signToken(user) {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 }
 
-async function register(db, { name, email, password, picture = null, role = 'client' }) {
+async function register(db, { name, email, password, picture = null }) {
   if (!name) {
     const err = new Error('name is required'); err.status = 400; throw err;
   }
@@ -35,10 +35,9 @@ async function register(db, { name, email, password, picture = null, role = 'cli
   if (!password || String(password).length < 6) {
     const err = new Error('password must be at least 6 characters'); err.status = 400; throw err;
   }
-  if (!['owner','client'].includes(role)) role = 'client';
   const password_hash = hashPassword(String(password));
   try {
-    const r = await db.runAsync('INSERT INTO users(name, email, password_hash, picture, role) VALUES (?,?,?,?,?)', [name, email, password_hash, picture, role]);
+    const r = await db.runAsync('INSERT INTO users(name, email, password_hash, picture, role) VALUES (?,?,?,?,?)', [name, email, password_hash, picture, 'client']);
     const user = await db.getAsync('SELECT id, name, email, picture, role FROM users WHERE id = ?', [r.lastID]);
     const token = signToken(user);
     return { token, user };
@@ -57,6 +56,21 @@ async function login(db, { email, password }) {
   const { password_hash, ...publicUser } = user;
   const token = signToken(publicUser);
   return { token, user: publicUser };
+}
+
+async function becomeOwner(db, userId, { password }) {
+  if (!password) { const err = new Error('password is required'); err.status = 400; throw err; }
+  const user = await db.getAsync('SELECT id, name, email, picture, role, password_hash FROM users WHERE id = ?', [userId]);
+  if (!user) { const err = new Error('User not found'); err.status = 404; throw err; }
+  if (!user.password_hash || !verifyPassword(String(password), user.password_hash)) {
+    const err = new Error('invalid credentials'); err.status = 401; throw err;
+  }
+  const { password_hash, ...publicUser } = user;
+  if (publicUser.role === 'client') {
+    await db.runAsync('UPDATE users SET role = ? WHERE id = ?', ['owner', userId]);
+    publicUser.role = 'owner';
+  }
+  return { token: signToken(publicUser), user: publicUser };
 }
 
 async function requestPasswordReset(db, { email }) {
@@ -87,6 +101,7 @@ async function resetPassword(db, { token, password }) {
 module.exports = {
   register,
   login,
+  becomeOwner,
   requestPasswordReset,
   resetPassword,
   hashPassword,

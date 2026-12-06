@@ -68,8 +68,9 @@ Les endpoints sont groupés par tags: Auth, Properties, Users, Ratings, Favorite
   - Certaines routes autorisent self-or-admin (ex: consulter/mettre à jour son propre profil ou administrateur).
 
 Endpoints d’auth principaux (voir OpenAPI pour le détail):
-- POST /auth/register: inscription email/mot de passe (role facultatif: client/owner; défaut: client)
+- POST /auth/register: inscription email/mot de passe (le compte créé est toujours client)
 - POST /auth/login: authentification, retourne un token JWT
+- POST /auth/become-owner: passe le compte connecté de client à owner après vérification du mot de passe, retourne un nouveau token
 - POST /auth/request-reset, POST /auth/reset-password: flux de réinitialisation de mot de passe (pour développement, le token peut être renvoyé dans la réponse lorsque ce n’est pas en production).
 
 ## Routes principales (aperçu)
@@ -83,7 +84,7 @@ Base: /api
 - GET /api/users: liste (admin)
 - GET /api/users/:id: détail (self ou admin)
 - POST /api/users: création (admin)
-- PATCH /api/users/:id: mise à jour (self ou admin; seul admin peut définir role=admin)
+- PATCH /api/users/:id: mise à jour (self ou admin; seul un admin peut changer le role)
 
 - GET /api/properties/:id/ratings: lister les notes d’une propriété
 - POST /api/properties/:id/ratings: ajouter une note

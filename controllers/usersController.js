@@ -40,8 +40,8 @@ async function create(req, res) {
 async function update(req, res) {
   const db = req.app.locals.db;
   try {
-    const allowAdminRole = req.user && req.user.role === 'admin';
-    const updated = await updateUser(db, req.params.id, req.body || {}, { allowAdminRole });
+    const isAdmin = req.user && req.user.role === 'admin';
+    const updated = await updateUser(db, req.params.id, req.body || {}, { isAdmin });
     res.json(updated);
   } catch (e) {
     res.status(statusFromError(e)).json({ error: e.message });
