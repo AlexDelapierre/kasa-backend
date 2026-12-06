@@ -58,6 +58,21 @@ async function login(db, { email, password }) {
   const token = signToken(publicUser);
   return { token, user: publicUser };
 }
+async function becomeOwner(db, userId, { password }) {
+  if (!password) { const err = new Error('password is required'); err.status = 400; throw err; }
+  const user = await db.getAsync('SELECT id, name, email, picture, role, password_hash FROM users WHERE id = ?', [userId]);
+  if (!user) { const err = new Error('User not found'); err.status = 404; throw err; }
+  if (!user.password_hash || !verifyPassword(String(password), user.password_hash)) {
+    const err = new Error('invalid credentials'); err.status = 401; throw err;
+  }
+  const { password_hash, ...publicUser } = user;
+  if (publicUser.role === 'client') {
+    await db.runAsync('UPDATE users SET role = ? WHERE id = ?', ['owner', userId]);
+    publicUser.role = 'owner';
+  }
+  return { token: signToken(publicUser), user: publicUser };
+}
+
 
 async function requestPasswordReset(db, { email }) {
   if (!email) { const err = new Error('email is required'); err.status = 400; throw err; }
@@ -86,6 +101,7 @@ async function resetPassword(db, { token, password }) {
 
 module.exports = {
   register,
+  becomeOwner,
   login,
   requestPasswordReset,
   resetPassword,
