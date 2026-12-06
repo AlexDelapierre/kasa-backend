@@ -30,22 +30,21 @@ async function createUser(db, { name, picture = null, role = 'client' }) {
   }
 }
 
-async function updateUser(db, id, changes, { allowAdminRole = false } = {}) {
+async function updateUser(db, id, changes, { isAdmin = false } = {}) {
   const allowedFields = ['name', 'picture', 'role'];
   const fields = [];
   const params = [];
   for (const key of allowedFields) {
     if (Object.prototype.hasOwnProperty.call(changes || {}, key)) {
       if (key === 'role') {
-        const role = changes.role;
-        if (!['owner', 'client', 'admin'].includes(role)) {
-          const err = new Error('invalid role');
-          err.status = 400;
+        if (!isAdmin) {
+          const err = new Error('only an admin can change roles');
+          err.status = 403;
           throw err;
         }
-        if (role === 'admin' && !allowAdminRole) {
-          const err = new Error('forbidden to set admin role');
-          err.status = 403;
+        if (!['owner', 'client', 'admin'].includes(changes.role)) {
+          const err = new Error('invalid role');
+          err.status = 400;
           throw err;
         }
       }
