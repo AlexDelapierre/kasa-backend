@@ -15,6 +15,7 @@
     { "name": "Users" },
     { "name": "Ratings" },
     { "name": "Favorites" },
+    { "name": "Messages" },
     { "name": "Uploads" }
   ],
   "paths": {
@@ -305,6 +306,81 @@
           "401": { "description": "Authentication required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "403": { "description": "Forbidden (self or admin)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "404": { "description": "User not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/api/conversations": {
+      "get": {
+        "tags": ["Messages"],
+        "summary": "List my conversations",
+        "description": "Une conversation est un logement et l'autre personne. Triées de la plus récente à la plus ancienne ; 'unread' compte les messages reçus non lus.",
+        "security": [ { "BearerAuth": [] } ],
+        "responses": {
+          "200": {
+            "description": "Array of conversations",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": {
+              "property_id": { "type": "string" },
+              "property_title": { "type": "string" },
+              "peer": { "type": "object", "properties": { "id": { "type": "integer" }, "name": { "type": "string" }, "picture": { "type": "string", "nullable": true } } },
+              "last_message": { "type": "string" },
+              "last_message_at": { "type": "string", "format": "date-time" },
+              "unread": { "type": "integer" }
+            } } } } }
+          },
+          "401": { "description": "Authentication required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/api/conversations/{propertyId}/{userId}/messages": {
+      "get": {
+        "tags": ["Messages"],
+        "summary": "List the messages of a conversation",
+        "description": "Marque comme lus les messages reçus de l'autre personne.",
+        "security": [ { "BearerAuth": [] } ],
+        "parameters": [
+          { "name": "propertyId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "userId", "in": "path", "required": true, "description": "L'autre personne de la conversation", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of messages, oldest first",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": {
+              "id": { "type": "integer" },
+              "sender_id": { "type": "integer" },
+              "content": { "type": "string" },
+              "created_at": { "type": "string", "format": "date-time" }
+            } } } } }
+          },
+          "401": { "description": "Authentication required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Messages"],
+        "summary": "Send a message",
+        "description": "L'un des deux utilisateurs doit être l'hôte du logement.",
+        "security": [ { "BearerAuth": [] } ],
+        "parameters": [
+          { "name": "propertyId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "userId", "in": "path", "required": true, "description": "L'autre personne de la conversation", "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["content"], "properties": { "content": { "type": "string", "maxLength": 2000 } } } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Message created",
+            "content": { "application/json": { "schema": { "type": "object", "properties": {
+              "id": { "type": "integer" },
+              "sender_id": { "type": "integer" },
+              "content": { "type": "string" },
+              "created_at": { "type": "string", "format": "date-time" }
+            } } } }
+          },
+          "400": { "description": "Empty or too long message, or message to yourself", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "401": { "description": "Authentication required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "403": { "description": "Neither user is the host of the property", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "404": { "description": "Property or user not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
         }
       }
     },
