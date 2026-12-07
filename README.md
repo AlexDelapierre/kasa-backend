@@ -48,7 +48,7 @@ Vous pouvez lancer le serveur avec, par exemple:
 ## Base de données & données de démo
 - SGBD: SQLite, fichier: data/kasa.sqlite3
 - À l’initialisation, le schéma est créé automatiquement. Si aucune propriété n’existe, un seed est effectué depuis data/properties.json (si présent).
-- Le schéma inclut: users, properties, property_pictures, property_equipments, property_tags, ratings, favorites.
+- Le schéma inclut: users, properties, property_pictures, property_equipments, property_tags, ratings, favorites, messages.
 - Les slugs des propriétés sont générés automatiquement et uniques.
 
 Sauvegarde: le fichier SQLite (data/kasa.sqlite3) est persistant. Pour repartir de zéro, stoppez le serveur et supprimez ce fichier (et relancez pour recréer/seed).
@@ -92,6 +92,9 @@ Base: /api
 - POST /api/properties/:id/favorite: ajouter aux favoris (utilisateur connecté)
 - DELETE /api/properties/:id/favorite: retirer des favoris (utilisateur connecté)
 - GET /api/users/:id/favorites: lister les favoris d’un utilisateur (self ou admin)
+- GET /api/conversations: lister les conversations de l’utilisateur connecté (un logement + l’autre personne)
+- GET /api/conversations/:propertyId/:userId/messages: lire une conversation (marque les messages reçus comme lus)
+- POST /api/conversations/:propertyId/:userId/messages: envoyer un message (l’un des deux doit être l’hôte du logement)
 
 - POST /api/uploads/image: uploader une image (rôle: owner ou admin). Répond avec une URL publique /uploads/... et des instructions pour l’utiliser (cover, gallery, etc.).
 - DELETE /api/uploads/images: supprimer une ou plusieurs images (rôle: owner ou admin). Accepte des noms de fichiers ou des URLs; nettoie les références en base.
