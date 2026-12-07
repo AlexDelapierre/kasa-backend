@@ -48,6 +48,7 @@ async function listProperties(db) {
 }
 
 async function getPropertyDetails(db, id) {
+  // Accept the id or the slug, the front end uses the slug in URLs
   const row = await db.getAsync(`
     SELECT p.*, u.name AS host_name, u.picture AS host_picture
     FROM properties p
