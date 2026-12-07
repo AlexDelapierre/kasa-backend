@@ -37,6 +37,7 @@ async function register(db, { name, email, password, picture = null }) {
   }
   const password_hash = hashPassword(String(password));
   try {
+    // Always create a client account, even if another role is sent
     const r = await db.runAsync('INSERT INTO users(name, email, password_hash, picture, role) VALUES (?,?,?,?,?)', [name, email, password_hash, picture, 'client']);
     const user = await db.getAsync('SELECT id, name, email, picture, role FROM users WHERE id = ?', [r.lastID]);
     const token = signToken(user);
@@ -58,6 +59,7 @@ async function login(db, { email, password }) {
   return { token, user: publicUser };
 }
 
+/** Turn a client into an owner after checking the password */
 async function becomeOwner(db, userId, { password }) {
   if (!password) { const err = new Error('password is required'); err.status = 400; throw err; }
   const user = await db.getAsync('SELECT id, name, email, picture, role, password_hash FROM users WHERE id = ?', [userId]);

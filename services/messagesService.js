@@ -1,3 +1,4 @@
+/** List the conversations of a user, most recent first */
 async function listConversations(db, userId) {
   const rows = await db.allAsync(`
     SELECT m.*, p.title AS property_title, u.id AS peer_id, u.name AS peer_name, u.picture AS peer_picture
@@ -8,6 +9,7 @@ async function listConversations(db, userId) {
     ORDER BY m.id DESC
   `, [userId, userId, userId]);
 
+  // The first row of each conversation is its last message
   const conversations = new Map();
   for (const row of rows) {
     const key = `${row.property_id}-${row.peer_id}`;
@@ -26,6 +28,7 @@ async function listConversations(db, userId) {
   return [...conversations.values()];
 }
 
+/** List the messages of a conversation and mark the received ones as read */
 async function listMessages(db, userId, propertyId, peerId) {
   const messages = await db.allAsync(`
     SELECT id, sender_id, content, created_at
@@ -42,6 +45,7 @@ async function listMessages(db, userId, propertyId, peerId) {
   return messages;
 }
 
+/** Send a message between the host of a property and another user */
 async function sendMessage(db, userId, propertyId, peerId, { content }) {
   const text = String(content || '').trim();
   if (!text) { const err = new Error('content is required'); err.status = 400; throw err; }
